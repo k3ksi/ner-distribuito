@@ -1,0 +1,12 @@
+# Versioni ESATTE usate nello sviluppo (Python 3.14, x86_64).
+# Sul host: pip install -r requirements.txt
+#   torch: pip install torch==2.15.0+cpu --index-url https://download.pytorch.org/whl/cpu
+# Nei container: installazione offline dal wheelhouse wheels/ (vedi Dockerfile.worker).
+requests==2.34.2
+numpy==2.5.5
+transformers==5.23.0
+tokenizers==0.23.3
+safetensors==0.8.0
+huggingface-hub==2.4.0
+pyarrow==26.0.1
+torch==2.15.0+cpu

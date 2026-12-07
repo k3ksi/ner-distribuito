@@ -1,0 +1,35 @@
+# Immagine dei worker NER.
+# python:3.14-slim = stessa versione di Python usata sul coordinatore.
+# Build a doppio percorso: se nel contesto esiste wheels/ (wheelhouse locale,
+# rigenerabile con scripts/make_wheelhouse.sh) l'installazione è offline e
+# deterministica; altrimenti pip usa PyPI + indice CPU ufficiale di PyTorch.
+# In questo modo lo stesso Dockerfile funziona sia nella copia locale con
+# wheelhouse (i wheel superano il limite di 100 MB/file di GitHub e non sono
+# nel repository pubblico) sia su un clone del repository pubblico.
+FROM python:3.14-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /work
+
+# Il contesto (filtrato da .dockerignore) porta requirements.txt ed
+# eventualmente i wheel: un'unica immagine valida per entrambi i percorsi.
+COPY . /build/
+
+RUN if [ -d /build/wheels ]; then \
+      pip install --no-index --find-links=/build/wheels -r /build/requirements.txt; \
+    else \
+      pip install "torch==2.15.0+cpu" --index-url https://download.pytorch.org/whl/cpu && \
+      pip install -r /build/requirements.txt; \
+    fi \
+    && rm -rf /build
+
+# Utente non-root con uid 1000: i file che i worker scrivono nel volume
+# montato appartengono all'utente host, non a root.
+RUN useradd -m -u 1000 iasworker
+USER iasworker
+
+# Il codice viene montato dal volume del compose (./src -> /work/src),
+# quindi nei container gira sempre il codice consegnato, non una copia baked.
+CMD ["python", "-m", "ner_system.worker", "--help"]

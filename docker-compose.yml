@@ -1,0 +1,41 @@
+# Generato dal coordinatore (2 worker). Ogni worker è un container
+# Docker dedicato: ritira il modello globale dal parameter server,
+# addestra sul proprio shard, spinge l'update. Round e run passati via .env.
+services:
+  worker0:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: ias-ner-worker:1.0
+    working_dir: /work
+    volumes:
+      - .:/work
+    environment:
+      PYTHONPATH: /work/src
+      OMP_NUM_THREADS: "4"
+    command: ["python", "-m", "ner_system.worker",
+              "--run-dir", "/work/runs/${RUN}",
+              "--shard-id", "0",
+              "--round", "${ROUND}"]
+    cpus: 4
+    mem_limit: 3g
+    restart: "no"
+  worker1:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: ias-ner-worker:1.0
+    working_dir: /work
+    volumes:
+      - .:/work
+    environment:
+      PYTHONPATH: /work/src
+      OMP_NUM_THREADS: "4"
+    command: ["python", "-m", "ner_system.worker",
+              "--run-dir", "/work/runs/${RUN}",
+              "--shard-id", "1",
+              "--round", "${ROUND}"]
+    cpus: 4
+    mem_limit: 3g
+    restart: "no"
+
